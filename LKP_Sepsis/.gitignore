@@ -1,12 +1,10 @@
-__pycache__/
-*.pyc
-venv/
+# Patient-level data derived from MIMIC-IV. Do NOT commit or share these --
+# PhysioNet's credentialed data use agreement does not allow redistribution,
+# and these files carry subject_id / stay_id.
+*.parquet
+cohort.csv
+icd_*.csv
+
+# Local environment
 .venv/
-env/
-.env/
-*.egg-info/
-knowledge_object_*.json
-multi_seed_results.json
-.DS_Store
-Dataset.csv
-*.csv
+__pycache__/

@@ -1,39 +1,11 @@
 """
-train_autoencoder.py
+train.py
 
-Trains the autoencoder with a combined reconstruction + triplet loss.
+Trains the selected encoder (AE, VAE or transformer autoencoder) on the 43-D
+acoustic features with a reconstruction loss plus a hard-negative triplet loss:
 
-Loss function:
-  total_loss = MSELoss(recon, x)  +  lambda_t * TripletLoss(latent, labels)
-
-MSELoss (reconstruction):
-  Teaches the encoder to compress 43-D features into a 16-D latent
-  vector that retains enough information for reconstruction.
-
-TripletLoss (discriminative)  [ACTIVE]:
-  For each anchor sample, finds its hardest positive (same user,
-  furthest away) and hardest negative (different user, closest).
-  Enforces a margin so that every genuine pair is at least `margin`
-  closer in latent space than any impostor pair.
-
-  Directly pushes d' above 2.0 by simultaneously:
-    → pulling same-user latent vectors together
-    → pushing different-user latent vectors apart
-
-  Centre loss ceiling: d' plateaus at ~1.30 regardless of LAMBDA_C
-  because it only pulls same-user samples together without explicitly
-  pushing different users apart.
-
-CentreLoss (discriminative)  [COMMENTED OUT — preserved for reference]:
-  Maintains one learnable centre vector per user in latent space.
-  Results: LAMBDA_C=1.0 → d'=1.30, Accuracy=91.4%, EER=0.043 (best)
-  Ceiling reached — triplet loss used instead.
-  To reactivate: uncomment CentreLoss class and the marked sections
-  in train_autoencoder(), comment out the TripletLoss sections.
-
-References:
-  Schroff et al. (2015) FaceNet — triplet loss for face verification.
-  Wen et al. (2016) Centre loss for face recognition.
+  total_loss = MSE(recon, x) + LAMBDA_T * triplet(latent, user)
+               (+ VAE_KL_WEIGHT * KL for the VAE)
 """
 
 import numpy as np
@@ -50,14 +22,11 @@ from variational_autoencoder import VariationalAutoencoder
 # CONFIGURATION
 # -------------------------------------------------------
 
-EPOCHS   = 200    # epochs needed for triplet loss to converge
+EPOCHS   = 200
 
 # --- Triplet loss ---
-LAMBDA_T = 2.0    # weight of triplet loss vs reconstruction loss
-                  # 1.0  → balanced; increase if d' still low
-MARGIN   = 1.0 #0.5    # minimum required gap between d(anchor, positive)
-                  # and d(anchor, negative) in latent space
-                  # larger → stricter separation, harder to satisfy
+LAMBDA_T = 2.0    # weight of the triplet loss
+MARGIN   = 1.0    # minimum gap between anchor-positive and anchor-negative distance
 
 # --- Optimiser ---
 LR       = 0.001  # Adam learning rate
@@ -69,11 +38,6 @@ MODEL_TYPE = "AUTOENCODER"
 #   "VAE"                     — variational autoencoder (mean latent vector)
 #   "TRANSFORMER_AUTOENCODER" — self-attention encoder over acoustic features
 VAE_KL_WEIGHT = 0.001
-
-# --- Centre loss (inactive) ---
-# LAMBDA_C   = 1.0   # best result: d'=1.30, Accuracy=91.4%, EER=0.043
-# LR_CENTRES = 0.5   # SGD learning rate for centre parameters
-
 
 # -------------------------------------------------------
 # TRIPLET LOSS
@@ -96,7 +60,7 @@ class TripletLoss(nn.Module):
     ----------
     margin : float
         Minimum required separation between positive and negative
-        distances. Typical values: 0.2 – 1.0.
+        distances.
     """
 
     def __init__(self, margin=MARGIN):
@@ -144,33 +108,6 @@ class TripletLoss(nn.Module):
 
 
 # -------------------------------------------------------
-# CENTRE LOSS  (commented out — preserved for reference)
-# -------------------------------------------------------
-
-# class CentreLoss(nn.Module):
-#     """
-#     Pulls each user's latent vectors toward their own learnable centre.
-#     Best result: LAMBDA_C=1.0 → d'=1.30, Accuracy=91.4%, EER=0.043
-#     Ceiling: d' plateaus ~1.30 — triplet loss used instead.
-#
-#     To reactivate:
-#       1. Uncomment this class.
-#       2. Uncomment the CentreLoss sections in train_autoencoder().
-#       3. Comment out the TripletLoss sections in train_autoencoder().
-#     """
-#
-#     def __init__(self, num_users, latent_dim):
-#         super().__init__()
-#         self.centres = nn.Parameter(
-#             torch.randn(num_users, latent_dim)
-#         )
-#
-#     def forward(self, latent, labels):
-#         centres_batch = self.centres[labels]
-#         return ((latent - centres_batch) ** 2).mean()
-
-
-# -------------------------------------------------------
 # TRAINING
 # -------------------------------------------------------
 
@@ -203,14 +140,8 @@ def train_autoencoder(X, user_labels, epochs=EPOCHS, model_type=MODEL_TYPE):
     )
     mse_criterion = nn.MSELoss()
 
-    # --- TRIPLET LOSS (active) ---
     triplet_loss  = TripletLoss(margin=MARGIN)
     optimizer     = optim.Adam(model.parameters(), lr=LR)
-
-    # --- CENTRE LOSS (inactive) ---
-    # centre_loss       = CentreLoss(num_users=num_users, latent_dim=latent_dim)
-    # optimizer_model   = optim.Adam(model.parameters(),      lr=LR)
-    # optimizer_centres = optim.SGD(centre_loss.parameters(), lr=LR_CENTRES)
 
     print(f"\n[INFO] Model     : {model_type}")
     print(f"[INFO] Training  : {epochs} epochs")
@@ -227,10 +158,6 @@ def train_autoencoder(X, user_labels, epochs=EPOCHS, model_type=MODEL_TYPE):
 
         optimizer.zero_grad()
 
-        # --- CENTRE LOSS (inactive) ---
-        # optimizer_model.zero_grad()
-        # optimizer_centres.zero_grad()
-
         # forward pass
         if isinstance(model, VariationalAutoencoder):
             recon, latent, logvar = model(X_tensor)
@@ -242,25 +169,15 @@ def train_autoencoder(X, user_labels, epochs=EPOCHS, model_type=MODEL_TYPE):
             recon = model.decode(latent)
             loss_kl = torch.zeros((), device=X_tensor.device)
 
-        # --- TRIPLET LOSS (active) ---
         loss_recon   = mse_criterion(recon, X_tensor)
         loss_triplet = triplet_loss(latent, label_tensor)
         loss_total   = (
             loss_recon + LAMBDA_T * loss_triplet + VAE_KL_WEIGHT * loss_kl
         )
 
-        # --- CENTRE LOSS (inactive) ---
-        # loss_recon  = mse_criterion(recon, X_tensor)
-        # loss_centre = centre_loss(latent, label_tensor)
-        # loss_total  = loss_recon + LAMBDA_C * loss_centre
-
         # backward pass
         loss_total.backward()
         optimizer.step()
-
-        # --- CENTRE LOSS (inactive) ---
-        # optimizer_model.step()
-        # optimizer_centres.step()
 
         # --- logging ---
         triplet_weighted = LAMBDA_T * loss_triplet.item()
@@ -276,18 +193,6 @@ def train_autoencoder(X, user_labels, epochs=EPOCHS, model_type=MODEL_TYPE):
             + (f"  kl={loss_kl.item():.6f}"
                if isinstance(model, VariationalAutoencoder) else "")
         )
-
-        # --- CENTRE LOSS logging (inactive) ---
-        # centre_weighted = LAMBDA_C * loss_centre.item()
-        # recon_pct       = loss_recon.item()   / (loss_total.item() + 1e-8) * 100
-        # centre_pct      = centre_weighted     / (loss_total.item() + 1e-8) * 100
-        # print(
-        #     f"Epoch {epoch + 1:>4}: "
-        #     f"total={loss_total.item():.6f}  "
-        #     f"recon={loss_recon.item():.6f} ({recon_pct:.1f}%)  "
-        #     f"centre={loss_centre.item():.6f} "
-        #     f"[weighted={centre_weighted:.6f} ({centre_pct:.1f}%)]"
-        # )
 
     training_time = perf_counter() - training_start
 

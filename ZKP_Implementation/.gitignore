@@ -1,0 +1,12 @@
+# Compiled binaries and per-run output
+*.exe
+runs/
+data/
+
+# Patient-derived (MIMIC-IV, PhysioNet DUA) and biometric-derived data: never commit
+private/
+K.json
+concepts.csv
+conf.csv
+
+__pycache__/

@@ -1,0 +1,3 @@
+RESULT model=AE constraints=9769 setup_s=7.214 prove_mean_s=0.3156 prove_min_s=0.3006 prove_max_s=0.3299 verify_mean_ms=3.656 verify_min_ms=3.000 verify_max_ms=5.019 proof_bytes=292 pk_mb=3.92 vk_bytes=880 proofs=30 threads=1 mismatches=6 pairs=249500
+RESULT model=TAE constraints=9769 setup_s=7.323 prove_mean_s=0.3224 prove_min_s=0.3071 prove_max_s=0.3462 verify_mean_ms=3.449 verify_min_ms=2.505 verify_max_ms=4.998 proof_bytes=292 pk_mb=3.92 vk_bytes=880 proofs=30 threads=1 mismatches=10 pairs=249500
+RESULT model=VAE constraints=9769 setup_s=6.860 prove_mean_s=0.3214 prove_min_s=0.3104 prove_max_s=0.3360 verify_mean_ms=3.390 verify_min_ms=2.565 verify_max_ms=4.667 proof_bytes=292 pk_mb=3.92 vk_bytes=880 proofs=30 threads=1 mismatches=0 pairs=249500

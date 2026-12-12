@@ -1,0 +1,6 @@
+Median snapshot hour (hours into ICU stay):
+is_sepsis
+non-septic    16.0
+septic         2.0
+
+snapshot-hour-only, 5-fold: AUROC 84.6 +/- 0.3   AUPRC 78.7 +/- 0.5   (chance AUROC = 50.0)

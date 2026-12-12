@@ -1,38 +1,19 @@
 """
-=========================================================
-LKP MAIN PIPELINE (Sample-to-Sample Evaluation)
-=========================================================
+main.py
 
-Evaluation protocol:
-  - One semantic profile is generated for EACH blow-acoustic sample.
-  - No statistical user profile (mean/std) is constructed.
-  - Ordered genuine comparisons:
-        every sample → every other sample of the same user
-        (excluding itself).
-  - Ordered impostor comparisons:
-        every sample → every sample of every other user.
-  - Supports GLOBAL and PER_USER thresholds.
+Sample-to-sample evaluation of LKP on the blow-acoustic recordings.
 
-Per-user threshold (KNN 1-class classifier):
-  - Genuine pairwise confidence scores are collected per user.
-  - KNN is fitted on those scores to characterise the genuine cluster.
-  - The maximum allowed KNN distance (max_distance) is stored per user.
-  - At authentication time, a probe's confidence score is queried
-    against the enrolled KNN model. It is accepted if its mean
-    distance to its K nearest genuine scores is within max_distance.
-  - This is a proper 1-class classifier — acceptance is determined
-    by proximity to the genuine cluster, NOT by a scalar threshold.
+  - One semantic profile is built for each recording.
+  - Genuine comparisons: every recording against every other recording of the
+    same user (ordered pairs).
+  - Impostor comparisons: every recording against every recording of every
+    other user.
 
-Why min(inlier_scores) is wrong:
-  - min(inlier_scores) = floor of the genuine distribution.
-  - Any impostor scoring above that floor is accepted.
-  - Result: FRR=0, FAR≈1, accuracy collapses.
-
-Why KNN distance comparison is correct:
-  - A probe is only accepted when it sits INSIDE the genuine cluster.
-  - Impostors with high confidence scores are still rejected if they
-    are far from where the genuine cluster is concentrated.
-=========================================================
+Threshold modes:
+  GLOBAL    accept if the confidence score reaches GLOBAL_THRESHOLD.
+  PER_USER  a 1-class KNN is fitted on each user's genuine confidence scores;
+            a probe is accepted if its mean distance to the K nearest genuine
+            scores is within that user's boundary.
 """
 
 import torch
@@ -81,18 +62,11 @@ THRESHOLD_MODE = "GLOBAL"
 #   "PER_USER" — a threshold is defined for each user 
 
 # KNN configuration (used only when THRESHOLD_MODE = "PER_USER")
-KNN_K = 3
-# Number of neighbours used to characterise the genuine score cluster.
-# Recommended:
-#   2–3 samples per user  → KNN_K = 2
-#   4–6 samples per user  → KNN_K = 3
-#   7+  samples per user  → KNN_K = 5
+KNN_K = 3                           # neighbours in the genuine score cluster
 
 KNN_BOUNDARY_STD_MULTIPLIER = 0.05
-# Controls how tightly the genuine cluster boundary is drawn.
+# Per-user acceptance boundary:
 #   max_distance = mean(knn_distances) + multiplier * std(knn_distances)
-#   Lower  → tighter boundary → rejects more → lower FAR, higher FRR
-#   Higher → looser  boundary → accepts more → higher FAR, lower FRR
 
 
 # -------------------------------------------------------
@@ -574,13 +548,10 @@ def main():
     print(f"  FRR      = {frr:.4f}")
     print(f"  EER      = {eer:.4f}")
 
-    # --- score distribution diagnostic ---
-    #diagnose_score_distributions(sample_profiles)
     
     print("\nExecution Time")
     print(
         f"Average inference time per biometric sample: "
-        #f"(feature extraction + encoding + concept mapping): "
         f"{np.mean(inference_times):.6f} seconds"
     )
 
