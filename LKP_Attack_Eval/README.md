@@ -98,10 +98,6 @@ hyperparameters (learning rate 0.001, triplet weight 2.0, margin 1.0, 200 epochs
 per-user KNN rule (k=3, boundary multiplier 0.05, global fallback threshold 0.98) mirror
 `LKP_Blow_Acoustic/train.py` and `main.py`.
 
-The first five concept names (`BlowStrength`, `BlowDuration`, `RhythmStability`, `SpectralConsistency`,
-`NoiseLevel`) are labels assigned to latent dimensions, not validated physical quantities. The rest are
-`Latent_05` to `Latent_15`.
-
 ## 5. Attacks
 
 **Model extraction.** The attacker sees 32 values (16 probe concepts and 16 reference concepts) and the LKP
