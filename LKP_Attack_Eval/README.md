@@ -61,8 +61,6 @@ recall and F1 refer to the accept class.
 | | 50% | 59.28% | 60.26% | 19.66% | 29.64% |
 | | 100% | 62.98% | 63.79% | 27.26% | 38.19% |
 
-The autoencoder extraction table in the paper comes from an earlier run. It differs from the values above by
-about 0.2 points at the 100% budget and by up to about 3 points at the smaller budgets.
 
 **Model inversion** (262 auxiliary member examples, 150 held-out non-member recordings).
 
