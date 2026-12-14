@@ -38,17 +38,7 @@ Set `MODEL_TYPE` (the same as in training) and `THRESHOLD_MODE` (`"GLOBAL"` or `
 python main.py
 ```
 
-The evaluation compares all ordered pairs of recordings: 4,500 genuine and 245,000 impostor comparisons. It
-reports the confusion counts, the metrics below and the average evaluation time per recording. FAR and FRR are
-taken over all comparisons, not per class; the per-class rates follow from the printed counts as
-FP / (FP + TN) and FN / (FN + TP).
-
-| Metric | Definition |
-|---|---|
-| Accuracy | (TP + TN) / all comparisons |
-| FAR | FP / all comparisons (false accepts as a share of all comparisons) |
-| FRR | FN / all comparisons (false rejects as a share of all comparisons) |
-| EER | (FAR + FRR) / 2 at the evaluated threshold (not a threshold-swept equal error rate) |
-
 `train.py` does not fix a random seed, so accuracy, FAR and FRR change slightly from one training run to the
 next.
+
+At the end of the simulation, you can see the accuracy reports, such as "Accuracy", "FAR", "FRR" and "EER". The simulation will also report the average evaluation time per sample.
