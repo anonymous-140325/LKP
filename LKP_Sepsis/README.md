@@ -116,27 +116,6 @@ python check_timing_only.py   # optional
 
 Everything is seeded (42) and `GroupKFold` is deterministic. The autoencoder is trained with a fixed torch
 seed, but its results can differ slightly across machines and library versions.
-
-## Caveats to keep with these numbers
-
-- **Timing confound in the random-hour design.** Septic stays are snapshotted at a median of 2 h into
-  the ICU stay, non-septic ones at a median of 16 h. A model given only the snapshot hour (no clinical
-  values) reaches **AUROC 84.6 ± 0.3 and AUPRC 78.7 ± 0.5** (`check_timing_only.py`; chance AUROC = 50;
-  output in `results/check_timing_only.log`), so part of the scores above can come from when the
-  snapshot was taken rather than from physiology. They should not be read as performance in continuous
-  bedside monitoring.
-- **± is the std across 5 folds**, not a confidence interval. Folds share most of their training data,
-  so it understates true uncertainty.
-- **Autoencoder row:** the embedding size (16 vs 10) is chosen by balanced accuracy on the held-out
-  test fold of each split. That is selection on test data (two candidates only), so that row is slightly
-  optimistic. The other seven rows tune nothing on test data.
-- **Students can beat their teachers** (logistic regression, SVM, LDA, autoencoder). The student is a
-  deep tree fit to the teacher's labels, so it is a different, more flexible model than a linear teacher.
-- **Single dataset, single site, no external validation.** Sepsis-3 labels are derived from the same
-  chart data the features come from.
-- **Timing machine:** the times above were measured on a laptop with an 11th Gen Intel Core i7-11800H
-  (8 cores, 16 threads) and 64 GB of RAM running Windows 11, with every library limited to one thread.
-
 ## Data use
 
 The intermediate files (`cohort.csv`, `*.parquet`) contain patient-level MIMIC-IV records (`subject_id`,

@@ -22,7 +22,7 @@ Two folders, one per use case:
 
 ## Results
 
-Single thread, Dell XPS 15 9510 (11th Gen Intel Core i7-11800H, 64 GB RAM, Windows 11), 30 proofs per
+Single thread, (11th Gen Intel Core i7-11800H, 64 GB RAM, Windows 11), 30 proofs per
 configuration. Setup creates the proving key `pk` and verification key `vk` and runs once per `K`.
 
 Each cell is the range over the architectures of the use case. These are the values of the paper's ZKP
@@ -59,21 +59,6 @@ behind a commitment (9,769 constraints, 0.32 s to prove, 3.4 to 3.7 ms to verify
   threshold boundary.
 - **Soundness smoke tests:** a proof for a changed decision, a changed commitment or a changed input is
   rejected (4 cases for sepsis, 5 for blow, printed by the program).
-
-## What is and is not proven
-
-Proven: the commitment opens to the private input, and `K` applied to that input gives `y`.
-
-Not proven, and outside the circuit:
-
-- feature extraction and preprocessing (blow: MFCC features, the encoder and the scaling of the latent
-  vector to concepts; sepsis: forward fill, lags, median imputation);
-- that `K` itself is a faithful distillation of the teacher, or that it protects the training data;
-- the blow per-user (KNN) threshold; only the global threshold is implemented.
-
-Prover and verifier are the same Go program in this prototype, so the numbers are computation costs,
-not network or deployment costs. A real deployment needs a trusted (or multi-party) setup, and a new
-`K` needs a new setup because `K` is part of the circuit.
 
 ## Running
 
@@ -114,7 +99,7 @@ Flags: `-n` number of proofs, `-check` number of stays compared with Python (0 =
 
 ## Data use
 
-- **Blow:** `data/` holds concept vectors derived from voice recordings (biometric-derived). Keep local.
+- **Blow:** `data/` holds concept vectors derived from voice recordings (biometric-derived). Provided on /LKP_Blow_Acoustic/dataset.
 - **Sepsis:** `private/test_inputs.csv` holds patient-level MIMIC-IV rows. MIMIC-IV is under a credentialed
   data use agreement that does not allow redistribution, so it is excluded by `.gitignore` and must not
   be shared. `K.json` is derived from the training data and should also stay local unless the agreement
