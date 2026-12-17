@@ -264,23 +264,24 @@ def run_extraction(profiles: list[dict], member_profiles: list[dict], out: Path,
         )
         clf.fit(Xpair[selected], y[selected])
         pred = clf.predict(Xpair[test_idx])
-        prob = clf.predict_proba(Xpair[test_idx])[:, 1]
+        # prob = clf.predict_proba(Xpair[test_idx])[:, 1]  # only needed for AUC
         result = {
             "query_budget_fraction": fraction,
             "query_budget_pairs": int(n_query),
             "test_pairs": int(len(test_idx)),
-            "decision_fidelity": float(accuracy_score(y[test_idx], pred)),
+            # "decision_fidelity": float(accuracy_score(y[test_idx], pred)),
             "balanced_accuracy": float(balanced_accuracy_score(y[test_idx], pred)),
             "precision_accept": float(precision_score(y[test_idx], pred, zero_division=0)),
             "recall_accept": float(recall_score(y[test_idx], pred, zero_division=0)),
             "f1_accept": float(f1_score(y[test_idx], pred, zero_division=0)),
-            "specificity_reject": float(recall_score(y[test_idx], pred, pos_label=0, zero_division=0)),
-            "mcc": float(matthews_corrcoef(y[test_idx], pred)),
-            "auc": float(roc_auc_score(y[test_idx], prob)),
-            "tn": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[0]),
-            "fp": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[1]),
-            "fn": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[2]),
-            "tp": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[3]),
+            # Not reported in the paper's model extraction table:
+            # "specificity_reject": float(recall_score(y[test_idx], pred, pos_label=0, zero_division=0)),
+            # "mcc": float(matthews_corrcoef(y[test_idx], pred)),
+            # "auc": float(roc_auc_score(y[test_idx], prob)),
+            # "tn": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[0]),
+            # "fp": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[1]),
+            # "fn": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[2]),
+            # "tp": int(confusion_matrix(y[test_idx], pred, labels=[0,1]).ravel()[3]),
         }
         results.append(result)
     pd.DataFrame({
@@ -425,11 +426,14 @@ def write_paper_report(result: dict, out: Path) -> None:
              "Generated from measured values in `attack_results.json`; no missing values are imputed.", "",
              "## 1. Model extraction", "",
              "The surrogate is compared with the LKP oracle's binary accept/reject decisions.", "",
-             "| Query budget | Queried pairs | Test pairs | Fidelity | Balanced accuracy | Precision | Recall | F1 | Specificity | AUC | MCC |",
-             "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             # "| Query budget | Queried pairs | Test pairs | Fidelity | Balanced accuracy | Precision | Recall | F1 | Specificity | AUC | MCC |",
+             # "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "| Query budget | Queried pairs | Test pairs | Balanced accuracy | Precision | Recall | F1 |",
+             "|---:|---:|---:|---:|---:|---:|---:|"]
     ex = attacks["model_extraction"]
     for r in ex.get("results_by_query_budget", []):
-        lines.append(f"| {r['query_budget_fraction']:.0%} | {r['query_budget_pairs']} | {r['test_pairs']} | {r['decision_fidelity']:.4f} | {r['balanced_accuracy']:.4f} | {r['precision_accept']:.4f} | {r['recall_accept']:.4f} | {r['f1_accept']:.4f} | {r['specificity_reject']:.4f} | {r['auc']:.4f} | {r['mcc']:.4f} |")
+        # lines.append(f"| {r['query_budget_fraction']:.0%} | {r['query_budget_pairs']} | {r['test_pairs']} | {r['decision_fidelity']:.4f} | {r['balanced_accuracy']:.4f} | {r['precision_accept']:.4f} | {r['recall_accept']:.4f} | {r['f1_accept']:.4f} | {r['specificity_reject']:.4f} | {r['auc']:.4f} | {r['mcc']:.4f} |")
+        lines.append(f"| {r['query_budget_fraction']:.0%} | {r['query_budget_pairs']} | {r['test_pairs']} | {r['balanced_accuracy']:.4f} | {r['precision_accept']:.4f} | {r['recall_accept']:.4f} | {r['f1_accept']:.4f} |")
     if not ex.get("results_by_query_budget"):
         lines.append(f"Not completed: {ex.get('reason', ex.get('status', 'no result'))}.")
 
@@ -453,7 +457,8 @@ def write_paper_report(result: dict, out: Path) -> None:
                   "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         lines.append(f"| {mem['known_member_gallery_size']} | {mem['calibration_candidates']} | {mem['test_candidates']} | {mem['attack_accuracy']:.4f} | {mem['balanced_accuracy']:.4f} | {mem['precision_member']:.4f} | {mem['recall_member_tpr']:.4f} | {mem['f1_member']:.4f} | {mem['auc']:.4f} | {mem['tpr_at_fpr_le_1pct']:.4f} | {mem['mcc']:.4f} |")
     lines += ["", "## Interpretation cautions", "",
-              "- Extraction fidelity measures reproduction of the tested decision interface, not recovery of target parameters.",
+              # "- Extraction fidelity measures reproduction of the tested decision interface, not recovery of target parameters.",
+              "- Extraction scores measure reproduction of the tested decision interface, not recovery of target parameters.",
               "- Inversion measures reconstruction of the 43-D feature vector, not reconstruction of the original waveform.",
               "- Membership inference is a known-member-gallery baseline, not a shadow-model attack; its assumptions include access to known member concept profiles and labelled calibration candidates.", ""]
     (out / "attack_results_report.md").write_text("\n".join(lines), encoding="utf-8")

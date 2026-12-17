@@ -31,21 +31,6 @@ part of the evaluation and has its own README.
   written by `ZKP_Implementation` and the outputs of
   `LKP_Attack_Eval` are excluded by their `.gitignore` files.
 
-## Quick start
+## Installation and simulation
 
-```bash
-# Blow-acoustic authentication
-cd LKP_Blow_Acoustic && pip install -r ../LKP_Attack_Eval/requirements.txt && python train.py && python main.py
-
-# Sepsis detection (needs MIMIC-IV in PostgreSQL, see LKP_Sepsis/README.md)
-cd LKP_Sepsis && pip install -r requirements.txt && bash run_pipeline.sh
-
-# Zero-knowledge proof of inference (see ZKP_Implementation/README.md)
-cd ZKP_Implementation/Sepsis && go build -o sepsiszkp.exe . && bash run_students.sh
-
-# Attack evaluation
-cd LKP_Attack_Eval && pip install -r requirements.txt && python attack_evaluation.py
-```
-
-Run each command from the top-level folder. The blow-acoustic folder selects its encoder
-(`MODEL_TYPE`) and threshold mode (`THRESHOLD_MODE`) with constants at the top of `train.py` and `main.py`.
+All installation and simulation instructions are provided in the README inside each respective folder.
