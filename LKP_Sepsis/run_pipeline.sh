@@ -33,4 +33,4 @@ echo "== 7/8 8 models x 5 folds (teacher + student)  -> model_all8_cv_results.cs
 echo "== 8/8 single-threaded training and evaluation times  -> timing_mean.csv, timing_per_fold.csv"
 "$PY" time_students.py
 
-echo "Done. Optional snapshot-hour control: $PY check_timing_only.py"
+echo "Done."

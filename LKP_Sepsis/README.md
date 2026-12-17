@@ -33,10 +33,10 @@ Teacher models, same folds:
 | SVM (linear) | 72.1 ± 0.9 | 76.9 ± 1.2 | 75.9 ± 1.3 |
 | LDA | 71.1 ± 0.9 | 75.9 ± 1.2 | 74.5 ± 1.3 |
 
-Raw numbers: `results/model_all8_cv_results.csv`. Full run log: `results/model_all8_cv.log`.
+`model_all8_cv.py` writes the raw numbers to `model_all8_cv_results.csv` in the folder it is run from.
 
 Training and evaluation time of each student, single-threaded, mean over 5 folds
-(`results/timing_mean.csv`, per fold in `results/timing_per_fold.csv`):
+(`time_students.py` writes `timing_mean.csv` and, per fold, `timing_per_fold.csv`):
 
 | Student | Rules (mean) | Training (s) | Evaluation (s per stay) |
 |---|---|---|---|
@@ -95,9 +95,7 @@ Evaluation covers building the stay's record and classifying it with `K`.
 | `make_lags28.py` | drops flag and SOFA-component columns -> modelling file |
 | `model_all8_cv.py` | 8 models x 5 folds, teacher + student -> results |
 | `time_students.py` | single-threaded training and evaluation times of the 8 students |
-| `check_timing_only.py` | snapshot-hour control (see caveats) |
 | `run_pipeline.sh` | runs everything in order |
-| `results/` | results CSV, run logs, timing tables |
 
 ## Reproducing
 
@@ -111,7 +109,6 @@ Prerequisites (not included):
 
 ```bash
 bash run_pipeline.sh          # the model step took about 4 minutes per fold on a 16-thread laptop CPU
-python check_timing_only.py   # optional
 ```
 
 Everything is seeded (42) and `GroupKFold` is deterministic. The autoencoder is trained with a fixed torch
